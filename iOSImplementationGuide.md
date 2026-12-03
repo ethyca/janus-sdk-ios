@@ -14,7 +14,7 @@ Open Xcode > File > Add Packages… and add "https://github.com/ethyca/janus-sdk
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ethyca/janus-sdk-ios.git", from: "1.4.2")
+    .package(url: "https://github.com/ethyca/janus-sdk-ios.git", from: "1.5.0")
 ]
 ```
 
@@ -24,7 +24,7 @@ JanusSDK isn't published to the CocoaPods trunk, so point CocoaPods at its podsp
 
 ```ruby
 target 'YourApp' do
-  pod 'JanusSDK', :podspec => 'https://raw.githubusercontent.com/ethyca/janus-sdk-ios/1.4.2/JanusSDK.podspec'
+  pod 'JanusSDK', :podspec => 'https://raw.githubusercontent.com/ethyca/janus-sdk-ios/1.5.0/JanusSDK.podspec'
 end
 ```
 
@@ -152,7 +152,7 @@ Janus.initialize(config: config) { success, error in
 // Configure Janus with required credentials and settings
 let config = JanusConfiguration(
     apiHost: "https://privacy-plus.yourhost.com",             // 🌎 FidesPlus API server base URL (REQUIRED)
-    privacyCenterHost: "https://privacy-center.yourhost.com", // 🏢 Privacy Center host URL - if not provided, Janus will use the apiHost
+    privacyCenterHost: "https://privacy-center.yourhost.com", // 🏢 Privacy Center URL. Required for a TCF experience; never the API host
     propertyId: "FDS-A0B1C2",                                 // 🏢 Property identifier for this app
     ipLocation: true,                                         // 📍 Use IP-based geolocation (default true)
     region: "US-CA",                                          // 🌎 Provide if geolocation is false or fails
@@ -184,6 +184,8 @@ let listenerId = Janus.addConsentEventListener { event in
 // ✅ Remove the event listener when no longer needed
 Janus.removeConsentEventListener(listenerId: listenerId)
 ```
+
+`experienceClosed` carries `closeMethod`. A TCF experience that never becomes usable closes with `load_failed` (the page failed to load, or loaded without fides.js, usually because `privacyCenterHost` points at the API host) or `load_timeout` (nothing settled the load within 30 seconds), and the SDK logs the URL at error level.
 
 📌 Show the Privacy Notice
 

@@ -329,6 +329,8 @@ struct FullExampleView: View {
     @State private var selectedRegion = "US-CA"
     @State private var regionInput = ""
     @State private var analyticsConsent = false
+    @State private var consentStringToApply = ""
+    @State private var applyConsentStringResult: String?
     @Environment(\.presentationMode) private var presentationMode
 
     var body: some View {
@@ -660,6 +662,49 @@ struct FullExampleView: View {
                     })
 
                     Section(content: {
+                        TextField("Consent string or GPP string", text: $consentStringToApply)
+                            .font(.system(.footnote, design: .monospaced))
+                            .textInputAutocapitalization(.never)
+                            .disableAutocorrection(true)
+                            .accessibilityIdentifier("applyConsentStringField")
+
+                        Button("applyConsentString()") {
+                            Janus.applyConsentString(consentStringToApply) { result in
+                                switch result {
+                                case .applied(let clampedNoticeKeys):
+                                    applyConsentStringResult = clampedNoticeKeys.isEmpty
+                                        ? "Applied"
+                                        : "Applied, overridden: \(clampedNoticeKeys.joined(separator: ", "))"
+                                case .unchanged:
+                                    applyConsentStringResult = "Unchanged"
+                                case .discarded:
+                                    applyConsentStringResult = "Discarded"
+                                case .invalid:
+                                    applyConsentStringResult = "Invalid"
+                                }
+                                janusManager.refreshConsentValues()
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
+                        .accessibilityIdentifier("applyConsentStringButton")
+
+                        if let applyConsentStringResult {
+                            Text(applyConsentStringResult)
+                                .font(.caption)
+                                .accessibilityIdentifier("applyConsentStringResult")
+                        }
+                    }, header: {
+                        Text("applyConsentString Test")
+                    }, footer: {
+                        Text("Paste a TC,AC,GPP string or a GPP string alone. Its GPP part is decoded into the notice choices.")
+                            .font(.caption2)
+                    })
+
+                    Section(content: {
                         let metadata = janusManager.consentMetadata
                         HStack {
                             Text("Created")
@@ -779,6 +824,13 @@ struct FullExampleView: View {
                             .background(Color.gray.opacity(0.2))
                             .cornerRadius(6)
                         }
+                    })
+
+                    // IAB GPP Values Section
+                    Section(content: {
+                        IABGPPInspectorView()
+                    }, header: {
+                        Text("IAB GPP Values")
                     })
 
                     if !janusManager.backgroundWebViews.isEmpty {
@@ -1201,6 +1253,50 @@ struct IABTCFInspectorView: View {
             return stringValue
         } else {
             return String(describing: value)
+        }
+    }
+}
+
+struct IABGPPInspectorView: View {
+    @State private var values: [String: Any] = [:]
+    @State private var listenerId: String?
+
+    var body: some View {
+        Group {
+            if values.isEmpty {
+                Text("No IAB GPP values found")
+                    .italic()
+                    .foregroundColor(.gray)
+            } else {
+                ForEach(values.keys.sorted(), id: \.self) { key in
+                    HStack(alignment: .top) {
+                        Text(key.replacingOccurrences(of: "IABGPP_", with: ""))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .frame(width: 120, alignment: .leading)
+                        Spacer()
+                        Text(String(describing: values[key] ?? ""))
+                            .font(.caption.monospaced())
+                            .foregroundColor(.primary)
+                            .lineLimit(3)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+            }
+        }
+        .onAppear {
+            values = Janus.iabGPPValues
+            listenerId = Janus.addConsentEventListener { event in
+                guard event.type == .GPP_KEYS_UPDATED || event.type == .EXPERIENCE_SELECTION_UPDATED else { return }
+                DispatchQueue.main.async { values = Janus.iabGPPValues }
+            }
+        }
+        .onDisappear {
+            if let listenerId = listenerId { Janus.removeConsentEventListener(listenerId: listenerId) }
+            listenerId = nil
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .refreshIABTCF)) { _ in
+            values = Janus.iabGPPValues
         }
     }
 }
