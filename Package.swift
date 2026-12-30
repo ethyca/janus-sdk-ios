@@ -14,7 +14,7 @@ let package = Package(
   targets: [
     .binaryTarget(
       name: "JanusSDK",
-      url: "https://raw.githubusercontent.com/ethyca/janus-sdk-ios/1.6.1/JanusSDK.xcframework.zip",
-      checksum: "641cd424461dcbb9c483a531d952bb4eb2400bde3b29af8ad1ee4528faa8bb33")
+      url: "https://raw.githubusercontent.com/ethyca/janus-sdk-ios/1.7.0/JanusSDK.xcframework.zip",
+      checksum: "4c16f4a21b7aecb56e6373c90d85d2422d58ae328add4849857683d3b3c3c5cb")
   ]
 ) 
